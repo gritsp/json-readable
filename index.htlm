@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>JSON Formatter</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #1e1e2e;
+      color: #cdd6f4;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      padding: 12px 20px;
+      background: #181825;
+      border-bottom: 1px solid #313244;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    header h1 { font-size: 16px; font-weight: 600; color: #cba6f7; }
+
+    .controls { display: flex; gap: 8px; margin-left: auto; align-items: center; }
+
+    button {
+      padding: 6px 14px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 500;
+      transition: opacity 0.15s;
+    }
+    button:hover { opacity: 0.85; }
+
+    .btn-format  { background: #cba6f7; color: #1e1e2e; }
+    .btn-clear   { background: #313244; color: #cdd6f4; }
+    .btn-copy    { background: #a6e3a1; color: #1e1e2e; }
+    .btn-minify  { background: #89b4fa; color: #1e1e2e; }
+
+    .indent-label { font-size: 13px; color: #a6adc8; }
+    select {
+      background: #313244;
+      color: #cdd6f4;
+      border: 1px solid #45475a;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 13px;
+    }
+
+    .panels {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    .panel {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel + .panel { border-left: 1px solid #313244; }
+
+    .panel-label {
+      padding: 8px 14px;
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: #6c7086;
+      background: #181825;
+      border-bottom: 1px solid #313244;
+    }
+
+    textarea {
+      flex: 1;
+      resize: none;
+      border: none;
+      outline: none;
+      padding: 16px;
+      font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      background: #1e1e2e;
+      color: #cdd6f4;
+      tab-size: 2;
+    }
+
+    #output {
+      flex: 1;
+      overflow: auto;
+      padding: 16px;
+      font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre;
+    }
+
+    #status {
+      padding: 6px 14px;
+      font-size: 12px;
+      background: #181825;
+      border-top: 1px solid #313244;
+      min-height: 28px;
+    }
+
+    .status-ok    { color: #a6e3a1; }
+    .status-error { color: #f38ba8; }
+
+    /* Syntax highlighting */
+    .json-key     { color: #89b4fa; }
+    .json-string  { color: #a6e3a1; }
+    .json-number  { color: #fab387; }
+    .json-bool    { color: #cba6f7; }
+    .json-null    { color: #f38ba8; }
+    .json-bracket { color: #cdd6f4; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>JSON Formatter</h1>
+  <div class="controls">
+    <span class="indent-label">Indent:</span>
+    <select id="indent">
+      <option value="2" selected>2 spaces</option>
+      <option value="4">4 spaces</option>
+      <option value="tab">Tab</option>
+    </select>
+    <button class="btn-format"  onclick="format()">Format</button>
+    <button class="btn-minify"  onclick="minify()">Minify</button>
+    <button class="btn-copy"    onclick="copyOutput()">Copy</button>
+    <button class="btn-clear"   onclick="clearAll()">Clear</button>
+  </div>
+</header>
+
+<div class="panels">
+  <div class="panel">
+    <div class="panel-label">Input</div>
+    <textarea id="input" placeholder="Paste your JSON here..." spellcheck="false"></textarea>
+  </div>
+  <div class="panel">
+    <div class="panel-label">Output</div>
+    <div id="output"></div>
+  </div>
+</div>
+
+<div id="status"></div>
+
+<script>
+  const inputEl  = document.getElementById('input');
+  const outputEl = document.getElementById('output');
+  const statusEl = document.getElementById('status');
+  const indentEl = document.getElementById('indent');
+
+  function getIndent() {
+    const v = indentEl.value;
+    return v === 'tab' ? '\t' : parseInt(v);
+  }
+
+  function setStatus(msg, ok) {
+    statusEl.textContent = msg;
+    statusEl.className = ok ? 'status-ok' : 'status-error';
+  }
+
+  function highlight(json) {
+    return json
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(
+        /("(\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
+        (match) => {
+          let cls = 'json-number';
+          if (/^"/.test(match)) {
+            cls = /:$/.test(match) ? 'json-key' : 'json-string';
+          } else if (/true|false/.test(match)) {
+            cls = 'json-bool';
+          } else if (/null/.test(match)) {
+            cls = 'json-null';
+          }
+          return `<span class="${cls}">${match}</span>`;
+        }
+      );
+  }
+
+  function deepParse(value, depth = 0) {
+    if (depth > 10) return value;
+    if (typeof value === 'string') {
+      try {
+        const inner = JSON.parse(value);
+        return deepParse(inner, depth + 1);
+      } catch {
+        return value;
+      }
+    }
+    return value;
+  }
+
+  function format() {
+    const raw = inputEl.value.trim();
+    if (!raw) { setStatus('Paste some JSON into the input panel.', false); return; }
+    try {
+      const parsed = deepParse(raw);
+      const pretty = JSON.stringify(parsed, null, getIndent());
+      outputEl.innerHTML = highlight(pretty);
+      const layers = (() => {
+        let s = raw, n = 0;
+        try { while (typeof JSON.parse(s) === 'string') { s = JSON.parse(s); n++; } n++; } catch { /* reached innermost layer */ }
+        return n;
+      })();
+      const note = layers > 1 ? `  •  unwrapped ${layers} layers` : '';
+      setStatus(`Valid JSON${note}  •  ${countKeys(parsed)} keys`, true);
+    } catch (e) {
+      outputEl.innerHTML = '';
+      setStatus('Error: ' + e.message, false);
+    }
+  }
+
+  function minify() {
+    const raw = inputEl.value.trim();
+    if (!raw) return;
+    try {
+      const parsed = JSON.parse(raw);
+      const mini = JSON.stringify(parsed);
+      outputEl.innerHTML = highlight(mini);
+      setStatus(`Minified  •  ${mini.length} chars`, true);
+    } catch (e) {
+      setStatus('Error: ' + e.message, false);
+    }
+  }
+
+  function countKeys(obj, count = 0) {
+    if (typeof obj !== 'object' || obj === null) return count;
+    if (Array.isArray(obj)) {
+      obj.forEach(v => { count = countKeys(v, count); });
+    } else {
+      count += Object.keys(obj).length;
+      Object.values(obj).forEach(v => { count = countKeys(v, count); });
+    }
+    return count;
+  }
+
+  async function copyOutput() {
+    const text = outputEl.innerText;
+    if (!text) return;
+    await navigator.clipboard.writeText(text);
+    setStatus('Copied to clipboard!', true);
+  }
+
+  function clearAll() {
+    inputEl.value = '';
+    outputEl.innerHTML = '';
+    statusEl.textContent = '';
+  }
+
+  // Auto-format on paste
+  inputEl.addEventListener('paste', () => {
+    setTimeout(format, 0);
+  });
+
+  // Stop all key events from leaking out of the textarea (fixes VS Code webview intercepting Backspace etc.)
+  inputEl.addEventListener('keydown', (e) => {
+    e.stopPropagation();
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') format();
+  });
+</script>
+
+</body>
+</html>
+
