@@ -76,6 +76,33 @@
     }
     button:hover { opacity: 0.85; }
 
+    .btn-theme {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 6px;
+      background: var(--btn-clear-bg);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      color: var(--text);
+      cursor: pointer;
+      font-size: 11px;
+    }
+
+    .theme-icon { line-height: 1; }
+
+    .theme-knob {
+      width: 12px;
+      height: 12px;
+      background: var(--text);
+      border-radius: 50%;
+      transition: transform 0.2s;
+    }
+
+    html[data-theme="light"] .theme-knob {
+      transform: translateX(2px);
+    }
+
     .btn-format  { background: #cba6f7; color: #1e1e2e; }
     .btn-clear   { background: var(--btn-clear-bg); color: var(--text); }
     .btn-copy    { background: #a6e3a1; color: #1e1e2e; }
@@ -175,6 +202,11 @@
     <button class="btn-minify"  onclick="minify()">Minify</button>
     <button class="btn-copy"    onclick="copyOutput()">Copy</button>
     <button class="btn-clear"   onclick="clearAll()">Clear</button>
+    <button class="btn-theme" id="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme">
+      <span class="theme-icon">☀</span>
+      <span class="theme-knob"></span>
+      <span class="theme-icon">🌙</span>
+    </button>
   </div>
 </header>
 
