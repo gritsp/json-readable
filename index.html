@@ -7,10 +7,28 @@
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; }
 
+    html {
+      --bg:            #1e1e2e;
+      --bg-surface:    #181825;
+      --border:        #313244;
+      --text:          #cdd6f4;
+      --text-muted:    #6c7086;
+      --text-dim:      #a6adc8;
+      --accent:        #cba6f7;
+      --btn-clear-bg:  #313244;
+      --select-bg:     #313244;
+      --select-border: #45475a;
+      --syn-key:       #89b4fa;
+      --syn-string:    #a6e3a1;
+      --syn-number:    #fab387;
+      --syn-bool:      #cba6f7;
+      --syn-null:      #f38ba8;
+    }
+
     body {
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-      background: #1e1e2e;
-      color: #cdd6f4;
+      background: var(--bg);
+      color: var(--text);
       height: 100vh;
       display: flex;
       flex-direction: column;
@@ -18,14 +36,14 @@
 
     header {
       padding: 12px 20px;
-      background: #181825;
-      border-bottom: 1px solid #313244;
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
       gap: 16px;
     }
 
-    header h1 { font-size: 16px; font-weight: 600; color: #cba6f7; }
+    header h1 { font-size: 16px; font-weight: 600; color: var(--accent); }
 
     .controls { display: flex; gap: 8px; margin-left: auto; align-items: center; }
 
@@ -41,15 +59,15 @@
     button:hover { opacity: 0.85; }
 
     .btn-format  { background: #cba6f7; color: #1e1e2e; }
-    .btn-clear   { background: #313244; color: #cdd6f4; }
+    .btn-clear   { background: var(--btn-clear-bg); color: var(--text); }
     .btn-copy    { background: #a6e3a1; color: #1e1e2e; }
     .btn-minify  { background: #89b4fa; color: #1e1e2e; }
 
-    .indent-label { font-size: 13px; color: #a6adc8; }
+    .indent-label { font-size: 13px; color: var(--text-dim); }
     select {
-      background: #313244;
-      color: #cdd6f4;
-      border: 1px solid #45475a;
+      background: var(--select-bg);
+      color: var(--text);
+      border: 1px solid var(--select-border);
       border-radius: 6px;
       padding: 4px 8px;
       font-size: 13px;
@@ -68,16 +86,16 @@
       overflow: hidden;
     }
 
-    .panel + .panel { border-left: 1px solid #313244; }
+    .panel + .panel { border-left: 1px solid var(--border); }
 
     .panel-label {
       padding: 8px 14px;
       font-size: 11px;
       text-transform: uppercase;
       letter-spacing: 0.08em;
-      color: #6c7086;
-      background: #181825;
-      border-bottom: 1px solid #313244;
+      color: var(--text-muted);
+      background: var(--bg-surface);
+      border-bottom: 1px solid var(--border);
     }
 
     textarea {
@@ -89,8 +107,8 @@
       font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
       font-size: 13px;
       line-height: 1.6;
-      background: #1e1e2e;
-      color: #cdd6f4;
+      background: var(--bg);
+      color: var(--text);
       tab-size: 2;
     }
 
@@ -107,8 +125,8 @@
     #status {
       padding: 6px 14px;
       font-size: 12px;
-      background: #181825;
-      border-top: 1px solid #313244;
+      background: var(--bg-surface);
+      border-top: 1px solid var(--border);
       min-height: 28px;
     }
 
@@ -116,12 +134,12 @@
     .status-error { color: #f38ba8; }
 
     /* Syntax highlighting */
-    .json-key     { color: #89b4fa; }
-    .json-string  { color: #a6e3a1; }
-    .json-number  { color: #fab387; }
-    .json-bool    { color: #cba6f7; }
-    .json-null    { color: #f38ba8; }
-    .json-bracket { color: #cdd6f4; }
+    .json-key     { color: var(--syn-key); }
+    .json-string  { color: var(--syn-string); }
+    .json-number  { color: var(--syn-number); }
+    .json-bool    { color: var(--syn-bool); }
+    .json-null    { color: var(--syn-null); }
+    .json-bracket { color: var(--text); }
   </style>
 </head>
 <body>
