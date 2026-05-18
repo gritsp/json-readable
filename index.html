@@ -79,7 +79,7 @@
     .btn-theme {
       display: flex;
       align-items: center;
-      gap: 4px;
+      gap: 2px;
       padding: 3px 6px;
       background: var(--btn-clear-bg);
       border: 1px solid var(--border);
@@ -100,7 +100,7 @@
     }
 
     html[data-theme="light"] .theme-knob {
-      transform: translateX(2px);
+      transform: translateX(14px);
     }
 
     .btn-format  { background: #cba6f7; color: #1e1e2e; }
@@ -175,8 +175,8 @@
       min-height: 28px;
     }
 
-    .status-ok    { color: #a6e3a1; }
-    .status-error { color: #f38ba8; }
+    .status-ok    { color: var(--syn-string); }
+    .status-error { color: var(--syn-null); }
 
     /* Syntax highlighting */
     .json-key     { color: var(--syn-key); }
@@ -212,7 +212,7 @@
     <button class="btn-minify"  onclick="minify()">Minify</button>
     <button class="btn-copy"    onclick="copyOutput()">Copy</button>
     <button class="btn-clear"   onclick="clearAll()">Clear</button>
-    <button class="btn-theme" id="theme-toggle" onclick="toggleTheme()" aria-label="Toggle theme" aria-pressed="false">
+    <button class="btn-theme" id="theme-toggle" onclick="toggleTheme()" role="switch" aria-label="Light theme" aria-checked="false">
       <span class="theme-icon">☀</span>
       <span class="theme-knob"></span>
       <span class="theme-icon">🌙</span>
@@ -248,7 +248,7 @@
       document.documentElement.dataset.theme = 'light';
       try { localStorage.setItem('theme', 'light'); } catch (_) {}
     }
-    document.getElementById('theme-toggle').setAttribute('aria-pressed', String(!isLight));
+    document.getElementById('theme-toggle').setAttribute('aria-checked', String(!isLight));
   }
 
   function getIndent() {
@@ -361,10 +361,10 @@
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') format();
   });
 
-  // Sync aria-pressed on load
+  // Sync aria-checked on load
   (function () {
     var btn = document.getElementById('theme-toggle');
-    if (btn) btn.setAttribute('aria-pressed', String(document.documentElement.dataset.theme === 'light'));
+    if (btn) btn.setAttribute('aria-checked', String(document.documentElement.dataset.theme === 'light'));
   })();
 </script>
 
