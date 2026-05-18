@@ -186,6 +186,14 @@
     .json-null    { color: var(--syn-null); }
     .json-bracket { color: var(--text); }
   </style>
+  <script>
+    (function () {
+      const saved = localStorage.getItem('theme');
+      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+      const theme = saved ?? (prefersDark ? 'dark' : 'light');
+      if (theme === 'light') document.documentElement.dataset.theme = 'light';
+    })();
+  </script>
 </head>
 <body>
 
@@ -228,6 +236,17 @@
   const outputEl = document.getElementById('output');
   const statusEl = document.getElementById('status');
   const indentEl = document.getElementById('indent');
+
+  function toggleTheme() {
+    const isLight = document.documentElement.dataset.theme === 'light';
+    if (isLight) {
+      delete document.documentElement.dataset.theme;
+      localStorage.setItem('theme', 'dark');
+    } else {
+      document.documentElement.dataset.theme = 'light';
+      localStorage.setItem('theme', 'light');
+    }
+  }
 
   function getIndent() {
     const v = indentEl.value;
