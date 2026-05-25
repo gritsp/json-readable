@@ -204,7 +204,7 @@
         const saved = localStorage.getItem('theme');
         const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
         const theme = saved ?? (prefersDark ? 'dark' : 'light');
-        if (theme === 'light') document.documentElement.dataset.theme = 'light';
+        if (theme !== 'dark') document.documentElement.dataset.theme = theme;
       } catch (_) {}
     })();
   </script>
@@ -246,21 +246,34 @@
 <div id="status"></div>
 
 <script>
+  const THEMES = [
+    { id: 'dark',  label: 'Dark',  dot: '#6c7086' },
+    { id: 'red',   label: 'Red',   dot: '#e06c75' },
+    { id: 'light', label: 'Light', dot: '#8250df' },
+  ];
+
   const inputEl  = document.getElementById('input');
   const outputEl = document.getElementById('output');
   const statusEl = document.getElementById('status');
   const indentEl = document.getElementById('indent');
 
-  function toggleTheme() {
-    const isLight = document.documentElement.dataset.theme === 'light';
-    if (isLight) {
-      delete document.documentElement.dataset.theme;
-      try { localStorage.setItem('theme', 'dark'); } catch (_) {}
-    } else {
-      document.documentElement.dataset.theme = 'light';
-      try { localStorage.setItem('theme', 'light'); } catch (_) {}
+  function applyTheme(id) {
+    const theme = THEMES.find(t => t.id === id) || THEMES[0];
+    if (id === 'dark') delete document.documentElement.dataset.theme;
+    else document.documentElement.dataset.theme = id;
+    try { localStorage.setItem('theme', id); } catch (_) {}
+    const btn = document.getElementById('theme-toggle');
+    if (btn) {
+      btn.innerHTML = `<span class="theme-dot" style="background:${theme.dot}"></span>${theme.label}`;
+      btn.setAttribute('aria-label', `${theme.label} theme`);
     }
-    document.getElementById('theme-toggle').setAttribute('aria-checked', String(!isLight));
+  }
+
+  function toggleTheme() {
+    let cur = 'dark';
+    try { cur = localStorage.getItem('theme') || 'dark'; } catch (_) {}
+    const idx = THEMES.findIndex(t => t.id === cur);
+    applyTheme(THEMES[(idx + 1) % THEMES.length].id);
   }
 
   function getIndent() {
@@ -373,10 +386,11 @@
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') format();
   });
 
-  // Sync aria-checked on load
+  // Initialise button label on load
   (function () {
-    var btn = document.getElementById('theme-toggle');
-    if (btn) btn.setAttribute('aria-checked', String(document.documentElement.dataset.theme === 'light'));
+    let saved = 'dark';
+    try { saved = localStorage.getItem('theme') || 'dark'; } catch (_) {}
+    applyTheme(saved);
   })();
 </script>
 
