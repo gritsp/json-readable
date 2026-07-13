@@ -197,6 +197,30 @@
     .json-bool    { color: var(--syn-bool); }
     .json-null    { color: var(--syn-null); }
     .json-bracket { color: var(--text); }
+
+    /* Diff mode */
+    .btn-diff { background: var(--syn-number); color: var(--bg); }
+
+    /* .panel sets display:flex, which (author-normal) overrides the UA
+       [hidden]{display:none} rule regardless of specificity; restore it
+       explicitly so hidden panel-b / panel-output actually hide. */
+    .panel[hidden] { display: none; }
+
+    .results {
+      overflow: auto;
+      padding: 16px;
+      max-height: 40vh;
+      font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
+      font-size: 13px;
+      line-height: 1.6;
+      white-space: pre;
+      background: var(--bg);
+      border-top: 1px solid var(--border);
+    }
+
+    .diff-add    { color: var(--syn-string); display: block; }
+    .diff-remove { color: var(--syn-null);   display: block; }
+    .diff-change { color: var(--syn-number); display: block; }
   </style>
   <script>
     (function () {
@@ -222,6 +246,7 @@
     </select>
     <button class="btn-format"  onclick="format()">Format</button>
     <button class="btn-minify"  onclick="minify()">Minify</button>
+    <button class="btn-diff" onclick="toggleDiffMode()">Diff</button>
     <button class="btn-copy"    onclick="copyOutput()">Copy</button>
     <button class="btn-clear"   onclick="clearAll()">Clear</button>
     <button class="btn-theme" id="theme-toggle" onclick="toggleTheme()" aria-label="Dark theme">
@@ -231,15 +256,21 @@
 </header>
 
 <div class="panels">
-  <div class="panel">
-    <div class="panel-label">Input</div>
+  <div class="panel" id="panel-a">
+    <div class="panel-label" id="label-a">Input</div>
     <textarea id="input" placeholder="Paste your JSON here..." spellcheck="false"></textarea>
   </div>
-  <div class="panel">
+  <div class="panel" id="panel-b" hidden>
+    <div class="panel-label">Input B</div>
+    <textarea id="input-b" placeholder="Paste JSON B here..." spellcheck="false"></textarea>
+  </div>
+  <div class="panel" id="panel-output">
     <div class="panel-label">Output</div>
     <div id="output"></div>
   </div>
 </div>
+
+<div class="results" id="diff-results" hidden></div>
 
 <div id="status"></div>
 
@@ -254,6 +285,38 @@
   const outputEl = document.getElementById('output');
   const statusEl = document.getElementById('status');
   const indentEl = document.getElementById('indent');
+
+  const inputBEl      = document.getElementById('input-b');
+  const panelBEl      = document.getElementById('panel-b');
+  const panelOutputEl = document.getElementById('panel-output');
+  const labelAEl      = document.getElementById('label-a');
+  const diffResultsEl = document.getElementById('diff-results');
+  let mode = 'format';
+
+  function setMode(next) {
+    mode = next;
+    const diff = next === 'diff';
+    panelBEl.hidden = !diff;
+    panelOutputEl.hidden = diff;
+    diffResultsEl.hidden = !diff;
+    labelAEl.textContent = diff ? 'Input A' : 'Input';
+  }
+
+  function toggleDiffMode() {
+    if (mode === 'diff') {
+      setMode('format');
+      diffResultsEl.innerHTML = '';
+      statusEl.textContent = '';
+    } else {
+      setMode('diff');
+      runDiff();
+    }
+  }
+
+  function runDiff() {
+    // Replaced with real logic in Task 3.
+    setStatus('Diff mode — paste JSON into both A and B.', true);
+  }
 
   function applyTheme(id) {
     const theme = THEMES.find(t => t.id === id) || THEMES[0];
