@@ -394,8 +394,8 @@
       const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
       for (const k of keys) {
         const childPath = path ? `${path}.${k}` : k;
-        if (!(k in a)) out.push({ type: 'add', path: childPath, newVal: b[k] });
-        else if (!(k in b)) out.push({ type: 'remove', path: childPath, oldVal: a[k] });
+        if (!Object.hasOwn(a, k)) out.push({ type: 'add', path: childPath, newVal: b[k] });
+        else if (!Object.hasOwn(b, k)) out.push({ type: 'remove', path: childPath, oldVal: a[k] });
         else diffValues(a[k], b[k], childPath, out);
       }
     } else if (ta === 'array') {
@@ -430,7 +430,7 @@
       if (c.type === 'remove')
         return `<span class="diff-remove">- ${p}: ${escapeHtml(formatVal(c.oldVal))}</span>`;
       return `<span class="diff-change">~ ${p}: ${escapeHtml(formatVal(c.oldVal))} → ${escapeHtml(formatVal(c.newVal))}</span>`;
-    }).join('\n');
+    }).join('');
   }
 
   function diffCounts(changes) {
