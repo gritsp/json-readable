@@ -313,9 +313,36 @@
     }
   }
 
+  function parseSide(raw, label) {
+    if (!raw.trim()) return { empty: true };
+    try {
+      JSON.parse(raw.trim()); // reject invalid JSON; deepParse alone would swallow the error
+      return { value: deepParse(raw.trim()) };
+    } catch (e) {
+      return { error: `Error in ${label}: ${e.message}` };
+    }
+  }
+
   function runDiff() {
-    // Replaced with real logic in Task 3.
-    setStatus('Diff mode — paste JSON into both A and B.', true);
+    const a = parseSide(inputEl.value, 'A');
+    const b = parseSide(inputBEl.value, 'B');
+
+    if (a.empty || b.empty) {
+      diffResultsEl.innerHTML = '';
+      setStatus('Paste JSON into both A and B to compare.', false);
+      return;
+    }
+    if (a.error) { diffResultsEl.innerHTML = ''; setStatus(a.error, false); return; }
+    if (b.error) { diffResultsEl.innerHTML = ''; setStatus(b.error, false); return; }
+
+    const changes = diffJson(a.value, b.value);
+    diffResultsEl.innerHTML = renderDiff(changes);
+    if (changes.length === 0) {
+      setStatus('No differences — A and B are structurally equal.', true);
+      return;
+    }
+    const c = diffCounts(changes);
+    setStatus(`Valid  •  ${c.change} changed, ${c.add} added, ${c.remove} removed`, true);
   }
 
   function applyTheme(id) {
@@ -347,9 +374,73 @@
     statusEl.className = ok ? 'status-ok' : 'status-error';
   }
 
+  function escapeHtml(s) {
+    return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function typeOf(v) {
+    if (v === null) return 'null';
+    if (Array.isArray(v)) return 'array';
+    return typeof v; // 'object' | 'string' | 'number' | 'boolean'
+  }
+
+  function diffValues(a, b, path, out) {
+    const ta = typeOf(a), tb = typeOf(b);
+    if (ta !== tb) {
+      out.push({ type: 'change', path, oldVal: a, newVal: b });
+      return;
+    }
+    if (ta === 'object') {
+      const keys = new Set([...Object.keys(a), ...Object.keys(b)]);
+      for (const k of keys) {
+        const childPath = path ? `${path}.${k}` : k;
+        if (!(k in a)) out.push({ type: 'add', path: childPath, newVal: b[k] });
+        else if (!(k in b)) out.push({ type: 'remove', path: childPath, oldVal: a[k] });
+        else diffValues(a[k], b[k], childPath, out);
+      }
+    } else if (ta === 'array') {
+      const len = Math.max(a.length, b.length);
+      for (let i = 0; i < len; i++) {
+        const childPath = `${path}[${i}]`;
+        if (i >= a.length) out.push({ type: 'add', path: childPath, newVal: b[i] });
+        else if (i >= b.length) out.push({ type: 'remove', path: childPath, oldVal: a[i] });
+        else diffValues(a[i], b[i], childPath, out);
+      }
+    } else if (a !== b) {
+      out.push({ type: 'change', path, oldVal: a, newVal: b });
+    }
+  }
+
+  function diffJson(a, b) {
+    const out = [];
+    diffValues(a, b, '', out);
+    return out;
+  }
+
+  function formatVal(v) {
+    const s = JSON.stringify(v);
+    return s.length > 80 ? s.slice(0, 79) + '…' : s;
+  }
+
+  function renderDiff(changes) {
+    return changes.map((c) => {
+      const p = escapeHtml(c.path);
+      if (c.type === 'add')
+        return `<span class="diff-add">+ ${p}: ${escapeHtml(formatVal(c.newVal))}</span>`;
+      if (c.type === 'remove')
+        return `<span class="diff-remove">- ${p}: ${escapeHtml(formatVal(c.oldVal))}</span>`;
+      return `<span class="diff-change">~ ${p}: ${escapeHtml(formatVal(c.oldVal))} → ${escapeHtml(formatVal(c.newVal))}</span>`;
+    }).join('\n');
+  }
+
+  function diffCounts(changes) {
+    const c = { add: 0, remove: 0, change: 0 };
+    for (const ch of changes) c[ch.type]++;
+    return c;
+  }
+
   function highlight(json) {
-    return json
-      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    return escapeHtml(json)
       .replace(
         /("(\\u[a-fA-F0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g,
         (match) => {
@@ -440,6 +531,10 @@
   inputEl.addEventListener('paste', () => {
     setTimeout(format, 0);
   });
+
+  // Re-run diff on input while in diff mode
+  inputBEl.addEventListener('input', () => { if (mode === 'diff') runDiff(); });
+  inputEl.addEventListener('input',  () => { if (mode === 'diff') runDiff(); });
 
   // Stop all key events from leaking out of the textarea (fixes VS Code webview intercepting Backspace etc.)
   inputEl.addEventListener('keydown', (e) => {
